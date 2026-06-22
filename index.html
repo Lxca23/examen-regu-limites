@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regularización de Límites</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --bg: #f5f7fa;
+            --warning: #f39c12;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        .timer-bar {
+            position: sticky;
+            top: 10px;
+            background: rgba(44, 62, 80, 0.95);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            backdrop-filter: blur(5px);
+        }
+        .intentos-badge {
+            background: #e67e22;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        .card {
+            background: #f9f9f9;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-left: 5px solid var(--secondary);
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .math-expr {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.3rem;
+            margin: 20px 0;
+            color: var(--primary);
+            font-weight: 500;
+            flex-wrap: wrap;
+        }
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            vertical-align: middle;
+            padding: 0 4px;
+        }
+        .numerator {
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 2px;
+            width: 100%;
+        }
+        .denominator {
+            padding-top: 2px;
+            width: 100%;
+        }
+        .limit-prefix {
+            display: inline-block;
+            text-align: center;
+            line-height: 1.1;
+        }
+        .limit-sub {
+            font-size: 0.8rem;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .options-container {
+            margin-top: 15px;
+        }
+        .option-label {
+            display: block;
+            background: white;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .option-label:hover {
+            background: #edf2f7;
+        }
+        input[type="radio"] {
+            width: auto;
+            margin-right: 10px;
+        }
+        
+        .btn-hint {
+            background: none;
+            border: 1px dashed var(--warning);
+            color: var(--warning);
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            margin-top: 10px;
+            width: auto;
+            display: inline-block;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-hint:hover {
+            background: #fdf6ec;
+        }
+        .hint-text {
+            background: #fdf6ec;
+            border-left: 3px solid var(--warning);
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #666;
+            border-radius: 4px;
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #1a252f;
+        }
+        .hidden { display: none; }
+        
+        .result-box {
+            text-align: center;
+            padding: 35px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .constancia {
+            border: 4px double var(--success);
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .constancia h3 {
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 0;
+        }
+        .constancia-datos {
+            font-size: 1.2rem;
+            margin: 15px 0;
+            text-align: left;
+            display: inline-block;
+        }
+        @media print {
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; padding: 0; }
+            button, .btn-hint, .hint-text { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Regularización de Límites</h1>
+    
+    <div id="timer-container" class="timer-bar hidden">
+        Tiempo restante: <span id="time-display">20:00</span>
+    </div>
+
+    <div id="registro-seccion">
+        <div class="form-group">
+            <label for="nombre">Nombre Completo del Alumno:</label>
+            <input type="text" id="nombre" placeholder="Ej. Juan Pérez López" required>
+        </div>
+        <div class="form-group">
+            <label for="grado">Grado:</label>
+            <select id="grado">
+                <option value="1">1°</option>
+                <option value="2">2°</option>
+                <option value="3">3°</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="grupo">Grupo:</label>
+            <input type="text" id="grupo" placeholder="Ej. A, B, C" required>
+        </div>
+        <button type="button" onclick="iniciarEvaluacion()">Comenzar Examen</button>
+    </div>
+
+    <form id="quiz-form" class="hidden">
+        <div id="intentos-info" class="intentos-badge hidden">Intento N°: <span id="lbl-intentos-num">1</span></div>
+        <div id="ejercicios-container"></div>
+        <button type="button" onclick="evaluarQuiz(false)">Enviar Respuestas</button>
+    </form>
+
+    <div id="resultado-seccion" class="result-box hidden">
+        <h2 id="resultado-titulo"></h2>
+        <p id="resultado-mensaje" style="font-size: 1.2rem;"></p>
+        
+        <div id="bloque-constancia" class="hidden">
+            <div class="constancia" id="ticket-print">
+                <h3>Comprobante Oficial de Acreditación</h3>
+                <hr style="border: 1px solid var(--success);">
+                <div class="constancia-datos">
+                    <p><strong>Alumno:</strong> <span id="lbl-nombre"></span></p>
+                    <p><strong>Grado:</strong> <span id="lbl-grado"></span>° | <strong>Grupo:</strong> <span id="lbl-grupo"></span></p>
+                    <p><strong>Estatus:</strong> APROBADO ✅</p>
+                    <p style="font-size: 1.5rem; color: var(--success);"><strong>Calificación:</strong> <span id="lbl-calif"></span></p>
+                </div>
+                <p style="font-size: 0.8rem; color: #777;">Registrado automáticamente en la base de datos del docente.</p>
+            </div>
+        </div>
+
+        <button id="btn-accion" type="button" onclick="manejarReintentoOFin()"></button>
+    </div>
+</div>
+
+<iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
+<form id="google-fallback-form" action="https://docs.google.com/forms/d/e/1FAIpQLScbigIJ5S0nWGSsYEE31hVbrnQtBZPmEFbXJbcUgIiPTUrfQQ/formResponse" method="POST" target="hidden_iframe" style="display:none;">
+    <input type="hidden" name="entry.528328007" id="f_nombre">
+    <input type="hidden" name="entry.443797971" id="f_grado">
+    <input type="hidden" name="entry.421084931" id="f_grupo">
+</form>
+
+<script>
+    let datosAlumno = {};
+    let ejerciciosActuales = [];
+    let countdownInterval;
+    let tiempoRestante = 20 * 60;
+    let numIntentos = 1;
+
+    function rand(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    function fmtAns(val, numStr, denStr) {
+        if (Number.isInteger(val)) return String(val);
+        return `${numStr}/${denStr} (${parseFloat(val).toFixed(2)})`;
+    }
+
+    function generar15Ejercicios() {
+        let lista = [];
+
+        // 1-3. Límites Polinomiales y Directos
+        let a1 = rand(1, 6); lista.push({
+            texto: `Calcule el límite directo del polinomio:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a1}</span></span> (x² + 3x - 1)`,
+            correcta: (a1*a1) + (3*a1) - 1,
+            isF: false, hint: "Sustituye de forma directa el valor de x en cada término de la expresión matemática."
+        });
+        let a2 = rand(-3, 4); if(a2===0) a2=3; lista.push({
+            texto: `Evalúe el siguiente límite por sustitución directa:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a2}</span></span> (3x - 5)`,
+            correcta: 3 * a2 - 5,
+            isF: false, hint: "Multiplica el coeficiente por el valor numérico al que tiende x, y luego resta 5."
+        });
+        let a3 = rand(2, 4); lista.push({
+            texto: `Determine el límite de la potencia exponencial:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a3}</span></span> x⁴`,
+            correcta: Math.pow(a3, 4),
+            isF: false, hint: "Eleva el número dado a la cuarta potencia multiplicándolo cuatro veces por sí mismo."
+        });
+
+        // 4-6. Límites Racionales sin Indeterminación
+        let a4 = rand(1, 4); lista.push({
+            texto: `Calcule el límite de la función racional:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a4}</span></span> 
+                   <div class="fraction"><div class="numerator">x² + 1</div><div class="denominator">x + 2</div></div>`,
+            correcta: ((a4*a4 + 1) / (a4 + 2)),
+            isF: true, nS: `${a4*a4 + 1}`, dS: `${a4 + 2}`,
+            hint: "Sustituye x arriba y abajo de la fracción. Como el denominador no es cero, el resultado es directo."
+        });
+        let a5 = rand(1, 3); lista.push({
+            texto: `Encuentre el valor del límite racional directo:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a5}</span></span> 
+                   <div class="fraction"><div class="numerator">x + 5</div><div class="denominator">x + 4</div></div>`,
+            correcta: ((a5 + 5) / (a5 + 4)),
+            isF: true, nS: `${a5 + 5}`, dS: `${a5 + 4}`,
+            hint: "Evalúa numerador y denominador sustituyendo directamente el valor de x."
+        });
+        let a6 = rand(2, 5); lista.push({
+            texto: `Determine el límite racional por sustitución:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a6}</span></span> 
+                   <div class="fraction"><div class="numerator">x + 1</div><div class="denominator">x</div></div>`,
+            correcta: ((a6 + 1) / a6),
+            isF: true, nS: `${a6 + 1}`, dS: `${a6}`,
+            hint: "Sustituye directamente x en el numerador y coloca el mismo valor de x abajo."
+        });
+
+        // 7-11. Límites por Factorización (0/0)
+        let a7 = rand(2, 9); lista.push({
+            texto: `Evite la indeterminación factorizando la diferencia de cuadrados:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a7}</span></span> 
+                   <div class="fraction"><div class="numerator">x² - ${a7*a7}</div><div class="denominator">x - ${a7}</div></div>`,
+            correcta: a7 * 2,
+            isF: false, hint: "Factoriza el numerador como binomios conjugados (x - a)(x + a), cancela el término semejante y evalúa."
+        });
+        let a8 = rand(3, 8); lista.push({
+            texto: `Resuelva el límite usando factorización por factor común monomio:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → 0</span></span> 
+                   <div class="fraction"><div class="numerator">x² - ${a8}x</div><div class="denominator">x</div></div>`,
+            correcta: -a8,
+            isF: false, hint: "Extrae x como factor común en el numerador x(x - a), elimínala con la x de abajo y luego haz x = 0."
+        });
+        let n9 = rand(2, 5); let b9 = 2 - n9; let c9 = -2 * n9;
+        lista.push({
+            texto: `Factorice el trinomio de la forma x² + bx + c para resolver el límite:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${n9}</span></span> 
+                   <div class="fraction"><div class="numerator">x² ${b9 >= 0 ? '+' : ''}${b9}x ${c9}</div><div class="denominator">x - ${n9}</div></div>`,
+            correcta: n9 + 2,
+            isF: false, hint: "Busca dos números que multiplicados den el término independiente y sumados el término medio para simplificar."
+        });
+        let a10 = rand(2, 6);
+        lista.push({
+            texto: `Resuelva el límite aplicando Trinomio Cuadrado Perfecto:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a10}</span></span> 
+                   <div class="fraction"><div class="numerator">x² - ${2*a10}x + ${a10*a10}</div><div class="denominator">x - ${a10}</div></div>`,
+            correcta: 0,
+            isF: false, hint: "El numerador equivale a (x - a)². Al dividirlo entre (x - a) te queda (x - a). Al sustituir te dará cero."
+        });
+        let a11 = rand(2, 5); lista.push({
+            texto: `Resuelva el límite indeterminado simplificando de forma invertida:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a11}</span></span> 
+                   <div class="fraction"><div class="numerator">x - ${a11}</div><div class="denominator">x² - ${a11*a11}</div></div>`,
+            correcta: (1 / (a11 * 2)),
+            isF: true, nS: "1", dS: `${a11 * 2}`,
+            hint: "Factoriza abajo. Al cancelar te quedará una fracción con el número 1 arriba en el numerador."
+        });
+
+        // 12-15. Ejercicios Sencillos
+        let a12 = rand(1, 4); lista.push({
+            texto: `Evalúe el límite de la constante por propiedad directa:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a12}</span></span> 7`,
+            correcta: 7,
+            isF: false, hint: "Recuerda la propiedad fundamental: el límite de una constante siempre es igual a la misma constante."
+        });
+        let a13 = rand(2, 6); lista.push({
+            texto: `Calcule el siguiente límite lineal directo:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a13}</span></span> (2x + 4)`,
+            correcta: (2 * a13) + 4,
+            isF: false, hint: "Multiplica el número al que tiende x por 2 y súmale 4 al resultado final."
+        });
+        let a14 = rand(3, 7); lista.push({
+            texto: `Resuelva la indeterminación 0/0 factorizando el numerador:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → ${a14}</span></span> 
+                   <div class="fraction"><div class="numerator">x² - ${a14}x</div><div class="denominator">x - ${a14}</div></div>`,
+            correcta: a14,
+            isF: false, hint: "Saca factor común x en el numerador para que puedas eliminar el binomio repetido del denominador."
+        });
+        let a15 = rand(1, 5); lista.push({
+            texto: `Determine el límite racional básico por sustitución directa:`,
+            expr: `<span class="limit-prefix">lim<span class="limit-sub">x → 0</span></span> 
+                   <div class="fraction"><div class="numerator">x + ${a15}</div><div class="denominator">3</div></div>`,
+            correcta: (a15 / 3),
+            isF: true, nS: `${a15}`, dS: "3",
+            hint: "Haz que x valga cero en el numerador y conserva el denominador constante."
+        });
+
+        return lista;
+    }
+
+    function startTimer() {
+        document.getElementById("timer-container").classList.remove("hidden");
+        countdownInterval = setInterval(() => {
+            let minutes = Math.floor(tiempoRestante / 60);
+            let seconds = tiempoRestante % 60;
+
+            minutes = minutes < 10 ? "0" + minutes : minutes;
+            seconds = seconds < 10 ? "0" + seconds : seconds;
+
+            document.getElementById("time-display").innerText = `${minutes}:${seconds}`;
+
+            if (tiempoRestante <= 0) {
+                clearInterval(countdownInterval);
+                alert("¡El tiempo se ha agotado! El examen se enviará de forma automática.");
+                evaluarQuiz(true);
+            }
+            tiempoRestante--;
+        }, 1000);
+    }
+
+    function toggleHint(idx) {
+        const txt = document.getElementById(`hint-${idx}`);
+        txt.classList.toggle("hidden");
+    }
+
+    function iniciarEvaluacion() {
+        const nom = document.getElementById("nombre").value.trim().toUpperCase();
+        const gr = document.getElementById("grado").value;
+        const gp = document.getElementById("grupo").value.trim().toUpperCase();
+
+        if (!nom || !gp) {
+            alert("Por favor, complete todos los campos de identificación.");
+            return;
+        }
+
+        if (localStorage.getItem("aprobado_" + nom)) {
+            alert(`Acceso denegado: El alumno "${nom}" ya aprobó este examen.`);
+            return;
+        }
+
+        datosAlumno = { nombre: nom, grado: gr, grupo: gp };
+        document.getElementById("registro-seccion").classList.add("hidden");
+        document.getElementById("quiz-form").classList.remove("hidden");
+        document.getElementById("intentos-info").classList.remove("hidden");
+
+        renderizarEjercicios();
+        startTimer();
+    }
+
+    function renderizarEjercicios() {
+        ejerciciosActuales = generar15Ejercicios();
+        const container = document.getElementById("ejercicios-container");
+        container.innerHTML = "";
+        
+        document.getElementById("lbl-intentos-num").innerText = numIntentos;
+
+        ejerciciosActuales.forEach((ej, index) => {
+            const corrVal = parseFloat(ej.correcta);
+            let rawDist1 = corrVal + rand(1, 3);
+            let rawDist2 = corrVal - rand(1, 2);
+            if(rawDist2 === corrVal || rawDist2 === rawDist1) rawDist2 = corrVal + 4;
+
+            let optCorrecta = ej.isF ? fmtAns(ej.correcta, ej.nS, ej.dS) : fmtAns(ej.correcta);
+            let optDist1 = ej.isF ? fmtAns(rawDist1, rand(10,15), ej.dS) : fmtAns(rawDist1);
+            let optDist2 = ej.isF ? fmtAns(rawDist2, rand(5,9), ej.dS) : fmtAns(rawDist2);
+
+            let opciones = [optCorrecta, optDist1, optDist2];
+            opciones = shuffle(opciones);
+
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+                <p><strong>${index + 1}. ${ej.texto}</strong></p>
+                <div class="math-expr">${ej.expr}</div>
+                <div class="options-container">
+                    ${opciones.map(opt => `
+                        <label class="option-label">
+                            <input type="radio" name="pregunta${index}" value="${opt}">
+                            ${opt}
+                        </label>
+                    `).join('')}
+                </div>
+                <button type="button" class="btn-hint ${numIntentos < 5 ? 'hidden' : ''}" onclick="toggleHint(${index})">💡 Mostrar Sugerencia</button>
+                <div id="hint-${index}" class="hint-text hidden">${ej.hint}</div>
+            `;
+            container.appendChild(card);
+        });
+        window.scrollTo(0, 0);
+    }
+
+    function evaluarQuiz(forzarPorTiempo) {
+        clearInterval(countdownInterval);
+        document.getElementById("timer-container").classList.add("hidden");
+
+        let correctasAcumuladas = 0;
+        
+        for (let i = 0; i < ejerciciosActuales.length; i++) {
+            const seleccionado = document.querySelector(`input[name="pregunta${i}"]:checked`);
+            if (!seleccionado && !forzarPorTiempo) {
+                alert("Por favor, responda todas las preguntas antes de enviar.");
+                startTimer();
+                return;
+            }
+            
+            if (seleccionado) {
+                let ansValue = seleccionado.value;
+                let correctStr = ejerciciosActuales[i].isF ? 
+                    fmtAns(ejerciciosActuales[i].correcta, ejerciciosActuales[i].nS, ejerciciosActuales[i].dS) : 
+                    fmtAns(ejerciciosActuales[i].correcta);
+                
+                if (String(ansValue) === String(correctStr)) {
+                    correctasAcumuladas++;
+                }
+            }
+        }
+
+        const calificacion = parseFloat(((correctasAcumuladas / ejerciciosActuales.length) * 10).toFixed(1));
+
+        document.getElementById("quiz-form").classList.add("hidden");
+        const resBox = document.getElementById("resultado-seccion");
+        resBox.classList.remove("hidden");
+
+        const titulo = document.getElementById("resultado-titulo");
+        const mensaje = document.getElementById("resultado-mensaje");
+        const btn = document.getElementById("btn-accion");
+        const constanciaBlq = document.getElementById("bloque-constancia");
+
+        if (calificacion > 7.0) {
+            localStorage.setItem("aprobado_" + datosAlumno.nombre, "SI");
+
+            resBox.style.backgroundColor = "#e8f8f5";
+            resBox.style.border = "2px solid var(--success)";
+            titulo.innerHTML = `¡Felicidades, Aprobaste! 🎉`;
+            titulo.style.color = "var(--success)";
+            mensaje.innerHTML = `Tu calificación fue aprobatoria. Guarda o imprime tu pantalla como comprobante obligatorio.`;
+            
+            document.getElementById("lbl-nombre").innerText = datosAlumno.nombre;
+            document.getElementById("lbl-grado").innerText = datosAlumno.grado;
+            document.getElementById("lbl-grupo").innerText = datosAlumno.grupo;
+            document.getElementById("lbl-calif").innerText = calificacion;
+            constanciaBlq.classList.remove("hidden");
+
+            btn.style.backgroundColor = "var(--success)";
+            btn.innerHTML = "Guardar / Imprimir Comprobante Oficial";
+            
+            enviarAGoogleForms();
+        } else {
+            numIntentos++;
+            resBox.style.backgroundColor = "#fdedec";
+            resBox.style.border = "2px solid var(--danger)";
+            titulo.innerHTML = `Calificación Insuficiente 📋`;
+            titulo.style.color = "var(--danger)";
+            mensaje.innerHTML = `Tu calificación fue de <strong>${calificacion}</strong>.<br>Para acreditar la regularización debes obtener una nota mayor a 7.<br><strong>El examen se reiniciará con valores numéricos completamente diferentes.</strong>`;
+            btn.innerHTML = "Reintentar Examen con Nuevos Datos";
+            btn.style.backgroundColor = "var(--primary)";
+            constanciaBlq.classList.add("hidden");
+        }
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function manejarReintentoOFin() {
+        const resBox = document.getElementById("resultado-seccion");
+        if (resBox.style.border.includes("var(--success)")) {
+            window.print();
+        } else {
+            tiempoRestante = 20 * 60;
+            resBox.classList.add("hidden");
+            document.getElementById("quiz-form").classList.remove("hidden");
+            document.getElementById("quiz-form").reset();
+            renderizarEjercicios();
+            startTimer();
+        }
+    }
+
+    function enviarAGoogleForms() {
+        document.getElementById("f_nombre").value = datosAlumno.nombre;
+        document.getElementById("f_grado").value = datosAlumno.grado;
+        document.getElementById("f_grupo").value = datosAlumno.grupo;
+        document.getElementById("google-fallback-form").submit();
+    }
+</script>
+
+</body>
+</html>
